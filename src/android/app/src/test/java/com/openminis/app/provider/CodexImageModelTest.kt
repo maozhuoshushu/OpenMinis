@@ -1,8 +1,10 @@
 package com.openminis.app.provider
 
+import com.openminis.app.data.model.LLMError
 import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.LLMModel
 import com.openminis.app.provider.openai.OpenAIProvider
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,6 +58,29 @@ class CodexImageModelTest {
 
     private fun imageTool(body: JSONObject): JSONObject =
         body.getJSONArray("tools").getJSONObject(0)
+
+    @Test
+    fun `a reference image fails before any Codex route can generate or retry`() = runBlocking {
+        val reference = LLMMessage.ImagePart(byteArrayOf(1, 2, 3), "image/png")
+        val user = LLMMessage(LLMMessage.Role.USER, "Change only the background")
+        for (route in OpenAIProvider.CodexImageRoute.entries) {
+            var tokenRequests = 0
+            val provider = OpenAIProvider(
+                oauthTokenProvider = {
+                    tokenRequests++
+                    error("An unsupported edit must not request a token")
+                },
+                model = imageModel("gpt-image-2"),
+            )
+            provider.codexImageRoute = route
+            val failure = runCatching {
+                provider.sendMessage(listOf(user), null, 4096, imageParts = listOf(reference))
+            }.exceptionOrNull()
+            assertTrue("$route returned $failure", failure is LLMError.ProviderError)
+            assertTrue(failure?.message.orEmpty().contains("reference images"))
+            assertEquals(0, tokenRequests)
+        }
+    }
 
     @Test
     fun `gpt-image-2 sends a bare image_generation tool`() {

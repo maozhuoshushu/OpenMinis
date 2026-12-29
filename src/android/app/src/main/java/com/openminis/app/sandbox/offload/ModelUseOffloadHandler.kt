@@ -9,6 +9,8 @@ import com.openminis.app.data.model.ModelEntry
 import com.openminis.app.data.model.ProviderType
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.provider.ProviderFactory
+import com.openminis.app.provider.openai.CodexImageInput
+import com.openminis.app.provider.openai.OpenAIProvider
 import com.openminis.app.provider.safeOptString
 import com.openminis.app.sandbox.NativeOffloadHandler
 import com.openminis.app.sandbox.NativeOffloadRequest
@@ -312,6 +314,18 @@ class ModelUseOffloadHandler(
             instance, apiKey, entry.model, context,
             sessionId = callerSid, overrides = entry.overrides,
         )
+        // Check all parsed turns before the provider receives only the last user's images.
+        // Use the resolved route: a manual bearer or custom base can also be labelled OAuth.
+        if (provider is OpenAIProvider && provider.isCodexImageModel &&
+            (parsed.any { it.role == "user" && it.images.isNotEmpty() } ||
+                CodexImageInput.hasImageFields(parseImagePassthrough(inputText).body))
+        ) {
+            return NativeOffloadResult(
+                2,
+                JSONObject().put("error", "image_edit_not_supported")
+                    .put("message", CodexImageInput.EDIT_ERROR).toString() + "\n",
+            )
+        }
         // [FIX-261105-16] Debug-only switch between the two Codex image
         // endpoints, for comparing them on a device.
         if (com.openminis.app.BuildConfig.DEV_TOOLS) {
@@ -1699,9 +1713,10 @@ class ModelUseOffloadHandler(
                         if (type == "text" || type.isEmpty()) {
                             textBuf.append(part.optString("text", ""))
                         } else if (type == "image_url") {
-                            val imgObj = part.optJSONObject("image_url") ?: continue
-                            val url = imgObj.optString("url", "").takeIf { it.isNotEmpty() }
-                                ?: continue
+                            val url = part.optJSONObject("image_url")?.opt("url") as? String
+                            if (url.isNullOrBlank()) {
+                                throw ImageInputError("image_url.url is missing or empty.")
+                            }
                             try {
                                 imgs.add(resolveImageUrl(url))
                             } catch (e: ImageInputError) {

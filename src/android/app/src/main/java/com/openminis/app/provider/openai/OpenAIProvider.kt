@@ -865,7 +865,7 @@ class OpenAIProvider private constructor(
      * but missing from this gate would silently take the ordinary Responses
      * path and fail as an unknown model.
      */
-    private val isCodexImageModel: Boolean get() = isCodexOAuth && isCodexImageModelId(model.id)
+    internal val isCodexImageModel: Boolean get() = isCodexOAuth && isCodexImageModelId(model.id)
 
     private suspend fun getToken(): String {
         oauthTokenProvider?.let { return it() }
@@ -1158,6 +1158,10 @@ class OpenAIProvider private constructor(
                     }
                 }
             }.failOnSilentEmptyCompletion(name)
+        }
+        // Reject edits before selecting either text-only route or its fallback (#700).
+        if (CodexImageInput.hasReference(messages, imageParts)) {
+            return kotlinx.coroutines.flow.flow { throw LLMError.ProviderError(CodexImageInput.EDIT_ERROR) }
         }
         val viaResponses = {
             codexImageStreamWithFallback(
