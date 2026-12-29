@@ -22,7 +22,7 @@ object CustomVoiceEntry {
     /** A voice id example, only where the vendor documents its shape (Zhipu has none). */
     fun placeholder(vendor: CustomVoiceProtocols.Vendor?): String? = when (vendor) {
         CustomVoiceProtocols.Vendor.FISHAUDIO -> "9a9cf47702da476aa4629e2506d4a857"
-        CustomVoiceProtocols.Vendor.ELEVENLABS -> "21m00Tcm4TlvDq8ikWAM"
+        CustomVoiceProtocols.Vendor.ELEVENLABS -> null
         CustomVoiceProtocols.Vendor.MINIMAX -> "my_voice_01"
         CustomVoiceProtocols.Vendor.DOUBAO -> "S_xxxxxxxx"
         CustomVoiceProtocols.Vendor.ALIBABA -> "cosyvoice-v3-plus-myvoice-xxxxxxxx"

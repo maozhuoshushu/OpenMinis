@@ -46,7 +46,7 @@ class CustomVoiceEntryTest {
 
     @Test
     fun `placeholders only where the shape is documented`() {
-        assertEquals("21m00Tcm4TlvDq8ikWAM", CustomVoiceEntry.placeholder(CustomVoiceProtocols.Vendor.ELEVENLABS))
+        assertNull(CustomVoiceEntry.placeholder(CustomVoiceProtocols.Vendor.ELEVENLABS))
         assertEquals("9a9cf47702da476aa4629e2506d4a857", CustomVoiceEntry.placeholder(CustomVoiceProtocols.Vendor.FISHAUDIO))
         assertEquals("my_voice_01", CustomVoiceEntry.placeholder(CustomVoiceProtocols.Vendor.MINIMAX))
         assertEquals("S_xxxxxxxx", CustomVoiceEntry.placeholder(CustomVoiceProtocols.Vendor.DOUBAO))
@@ -54,6 +54,17 @@ class CustomVoiceEntryTest {
         assertEquals("x5_clone:<res_id>", CustomVoiceEntry.placeholder(CustomVoiceProtocols.Vendor.XUNFEI))
         assertNull(CustomVoiceEntry.placeholder(CustomVoiceProtocols.Vendor.ZHIPU))
         assertNull(CustomVoiceEntry.placeholder(null))
+    }
+
+    @Test
+    fun `elevenlabs offers the first account voice without seeding a speaker`() {
+        val account = instance("https://api.elevenlabs.io")
+        assertTrue(VoiceProviderTemplate.mockEntries(account).isEmpty())
+        assertEquals(CustomVoiceProtocols.Vendor.ELEVENLABS, VoiceProviderFactory.customVoiceVendor(account))
+        val repo = ProductionSources.read("data/repository/ProviderRepository.kt")
+        assertTrue(repo.contains("inst.isEnabled && canManageVoices(inst) && !isVoiceShadowDisabled(inst.id)"))
+        assertTrue(ProductionSources.read("ui/settings/ProviderDetailScreen.kt")
+            .contains("providerRepository.canManageVoices(instance)"))
     }
 
     @Test

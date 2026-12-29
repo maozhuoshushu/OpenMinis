@@ -793,13 +793,8 @@ struct ProviderTemplate: Identifiable {
                        capability: AppLocalized("Speech synthesis (TTS)", comment: "Voice provider capability"),
                        note: nil,
                        keyApplyURL: nil,
-                       mockModels: [
-                        // The model `id` is the ElevenLabs voice_id.
-                        LLMModel(id: "21m00Tcm4TlvDq8ikWAM", displayName: "Rachel (EN, F)", provider: "elevenlabs", modalityOverride: .audioOutput),
-                        LLMModel(id: "pNInz6obpgDQGcFmaJgB", displayName: "Adam (EN, M)", provider: "elevenlabs", modalityOverride: .audioOutput),
-                        LLMModel(id: "EXAVITQu4vr4xnSDxMaL", displayName: "Bella (EN, F)", provider: "elevenlabs", modalityOverride: .audioOutput),
-                        LLMModel(id: "ErXwobaYiN019PkySvjV", displayName: "Antoni (EN, M)", provider: "elevenlabs", modalityOverride: .audioOutput),
-                    ]),
+                       // Voice IDs depend on the account. Use Add Custom Voice.
+                       mockModels: []),
             ]
         ),
         // [FEAT-261105-02] Fish Audio through its OpenAI-compatible layer. No

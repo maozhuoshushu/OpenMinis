@@ -871,7 +871,6 @@ class ElevenLabsVoiceProvider(providerId: String, baseURL: String, apiKey: Strin
     VoiceProvider(providerId, baseURL, apiKey) {
 
     companion object {
-        private const val DEFAULT_VOICE_ID = "21m00Tcm4TlvDq8ikWAM" // Rachel
         private const val MODEL_ID = "eleven_multilingual_v2"
     }
 
@@ -879,9 +878,9 @@ class ElevenLabsVoiceProvider(providerId: String, baseURL: String, apiKey: Strin
 
     override suspend fun synthesize(request: VoiceOutputRequest): ByteArray {
         // The selected model entry id is the ElevenLabs voice_id.
-        val voiceId = request.model?.takeIf { it.isNotEmpty() }
-            ?: request.voice?.takeIf { it.isNotEmpty() }
-            ?: DEFAULT_VOICE_ID
+        val voiceId = request.model?.trim()?.takeIf { it.isNotEmpty() }
+            ?: request.voice?.trim()?.takeIf { it.isNotEmpty() }
+            ?: throw VoiceProviderException.Service(CustomVoiceProtocols.elevenLabsVoiceHint)
         var base = effectiveBaseURL()
         if (!base.contains("/v1")) base += "/v1"
         val body = JSONObject()

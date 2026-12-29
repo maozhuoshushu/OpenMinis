@@ -439,6 +439,9 @@ private struct ShadowVoiceRow: View {
     }
 
     private func voiceSummary(asr: Int, tts: Int) -> String {
+        if asr == 0 && tts == 0 {
+            return AppLocalized("Add Custom Voice", comment: "Voice service with no saved voices yet")
+        }
         var parts: [String] = []
         if asr > 0 { parts.append(AppLocalized("\(asr) speech-to-text", comment: "ASR model count")) }
         if tts > 0 { parts.append(AppLocalized("\(tts) text-to-speech", comment: "TTS model count")) }

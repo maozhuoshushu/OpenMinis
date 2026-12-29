@@ -139,8 +139,12 @@ check("one copy of each hint in the app source",
 
 print("[3] voice id examples")
 check("Fish: the docs' example voice id", places["fishAudio"] == "9a9cf47702da476aa4629e2506d4a857")
-check("ElevenLabs: Rachel, the template's voice", places["elevenLabs"] == "21m00Tcm4TlvDq8ikWAM"
-      && template.contains("21m00Tcm4TlvDq8ikWAM"))
+check("ElevenLabs: no preset ID in the editor", places["elevenLabs"] == "nil")
+let store = source("Providers/ProviderConfigStore.swift")
+check("the first account voice can be added from Voice Services and provider detail",
+      store.contains("&& canManageVoices(for: inst)")
+        && store.contains("CustomVoiceEntryPolicy.offersCustomVoice(instance.customVoiceVendor)")
+        && sheetFile.contains("if store.canManageVoices(for: instance) {"))
 check("Zhipu: no documented id shape, no example", places["zhipu"] == "nil")
 check("Deepgram: no entry, no example", places["deepgram"] == "nil")
 check("Fish example is not taken for a model name", r["ex.fish"] == "true")

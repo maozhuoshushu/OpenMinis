@@ -580,7 +580,7 @@ fun ProviderDetailScreen(
         // to the "Show in Voice Services" toggle once the shadow row is hidden
         // (mirrors iOS ProviderInstanceDetailView's Voice Service link with a
         // "Hidden" badge).
-        if (providerRepository.hasVoiceModels(instance.id)) {
+        if (providerRepository.canManageVoices(instance)) {
             // [PAR-261111-03] Custom voices are added on that page.
             val offersCustomVoice = com.openminis.app.provider.voice.VoiceProviderFactory.customVoiceVendor(instance) != null
             SettingsSection(

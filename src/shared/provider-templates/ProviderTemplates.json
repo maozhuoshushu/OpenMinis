@@ -1262,28 +1262,6 @@
         "keyApplyURL" : "https://elevenlabs.io/app/settings/api-keys",
         "kind" : "voice",
         "label" : "Voice, Pay as you go, OpenAI-compatible",
-        "mockModels" : [
-          {
-            "displayName" : "Rachel (EN, F)",
-            "id" : "21m00Tcm4TlvDq8ikWAM",
-            "modality" : "audioOutput"
-          },
-          {
-            "displayName" : "Adam (EN, M)",
-            "id" : "pNInz6obpgDQGcFmaJgB",
-            "modality" : "audioOutput"
-          },
-          {
-            "displayName" : "Bella (EN, F)",
-            "id" : "EXAVITQu4vr4xnSDxMaL",
-            "modality" : "audioOutput"
-          },
-          {
-            "displayName" : "Antoni (EN, M)",
-            "id" : "ErXwobaYiN019PkySvjV",
-            "modality" : "audioOutput"
-          }
-        ],
         "plan" : "payg",
         "providerType" : "openAI"
       }

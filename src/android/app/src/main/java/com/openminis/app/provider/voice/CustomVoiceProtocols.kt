@@ -71,6 +71,10 @@ object CustomVoiceProtocols {
 
     // -- ElevenLabs ------------------------------------------------------------
 
+    val elevenLabsVoiceHint: String
+        get() = text(R.string.custom_voice_hint_elevenlabs,
+            "Custom voice: paste the voice_id from Voices on elevenlabs.io and turn on Audio output.")
+
     /**
      * A friendly message for the error codes a pasted voice_id runs into, or
      * null for any other error (which keeps its existing handling). Errors are

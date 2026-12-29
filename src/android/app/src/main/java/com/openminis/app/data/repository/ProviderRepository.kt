@@ -845,18 +845,14 @@ class ProviderRepository(private val context: Context) {
             val instanceEntries = config.modelEntries.filter { it.providerInstanceId == instance.id }
             val existingIds = instanceEntries.map { it.baseModel.id }.toSet()
 
-            // Remove stale template seeds (exact seed shape only) not in the
-            // current template version.
-            val staleSeedIds = instanceEntries
-                .filter { it.baseModel.isVoiceTemplateSeedShape }
-                .map { it.baseModel.id }
-                .filter { it !in templateById }
-            if (staleSeedIds.isNotEmpty()) {
-                config.modelEntries.removeAll {
-                    it.providerInstanceId == instance.id && it.baseModel.id in staleSeedIds
-                }
+            // Remove only retired seeds. A custom or API entry can share their model ID.
+            val staleSeeds = instanceEntries.filter {
+                !it.isCustom && it.baseModel.isVoiceTemplateSeedShape && it.baseModel.id !in templateById
+            }.toSet()
+            if (staleSeeds.isNotEmpty()) {
+                config.modelEntries.removeAll(staleSeeds)
                 changed = true
-                android.util.Log.i("ProviderRepo", "[VoiceTemplateMigrate] ${instance.label}: removed stale voice entries: ${staleSeedIds.sorted()}")
+                android.util.Log.i("ProviderRepo", "[VoiceTemplateMigrate] ${instance.label}: removed stale voice entries: ${staleSeeds.map { it.baseModel.id }.sorted()}")
             }
 
             // Add template models missing from this instance.
@@ -2233,6 +2229,12 @@ class ProviderRepository(private val context: Context) {
             it.providerInstanceId == instanceId && it.model.isVoiceCandidate
         }
 
+    /** An account-only voice catalog (ElevenLabs) needs an entry point for the first voice. */
+    fun canManageVoices(instance: ProviderInstance): Boolean =
+        hasVoiceModels(instance.id) ||
+            (VoiceProviderTemplate.template(instance.customBaseURL)?.mockModels?.isEmpty() == true &&
+                com.openminis.app.provider.voice.VoiceProviderFactory.customVoiceVendor(instance) != null)
+
     /**
      * Per-instance "hide from Voice Services" flag ("I only want the text
      * models"). Absent = shadow shown by default. Stored in prefs (mirrors iOS
@@ -2265,8 +2267,8 @@ class ProviderRepository(private val context: Context) {
     )
 
     /**
-     * All shadow voice providers: one per enabled instance that has audio
-     * models and isn't shadow-disabled, FOLDED by normalized base URL so two
+     * All shadow voice providers: one per enabled instance with manageable
+     * voices that isn't shadow-disabled, FOLDED by normalized base URL so two
      * instances on one host show a single deterministic representative row.
      */
     fun shadowVoiceProviders(): List<ShadowVoiceProvider> {
@@ -2275,7 +2277,7 @@ class ProviderRepository(private val context: Context) {
         // [T-android-reorder-unlocked-mutation] Snapshot first — same
         // main-thread composition reader as hasFoldedShadowDuplicates.
         val candidates = config.instances.toList().filter { inst ->
-            inst.isEnabled && hasVoiceModels(inst.id) && !isVoiceShadowDisabled(inst.id) &&
+            inst.isEnabled && canManageVoices(inst) && !isVoiceShadowDisabled(inst.id) &&
                 com.openminis.app.provider.voice.VoiceProviderFactory.supports(inst, loadApiKey(inst.id))
         }
         val byKey = candidates.groupBy { inst ->
@@ -2289,10 +2291,9 @@ class ProviderRepository(private val context: Context) {
                 .maxOrNull() ?: Long.MIN_VALUE
 
         return byKey.values.map { insts ->
-            // Representative selection — deterministic across devices: enabled
-            // first, then most-recently-modified entries, then oldest createdAt,
-            // then id.
-            val rep = insts.sortedWith(
+            // An empty account must not displace an instance with usable voices.
+            val populated = if (insts.size == 1) insts else insts.filter { hasVoiceModels(it.id) }
+            val rep = populated.ifEmpty { insts }.sortedWith(
                 compareByDescending<ProviderInstance> { it.isEnabled }
                     .thenByDescending { mostRecentModified(it.id) }
                     .thenBy { it.createdAt }

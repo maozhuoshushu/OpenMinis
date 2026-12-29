@@ -300,9 +300,9 @@ for l in lines where l.hasPrefix("R ") {
 }
 
 // MARK: [1] voice snapshot
-print("\n[1] voice templates unchanged")
+print("\n[1] voice templates")
 let expectedVoice = #"""
-V|elevenlabs|ElevenLabs|openAI|https://api.elevenlabs.io|false|Speech synthesis (TTS)|elevenlabs|waveform|black|nil|21m00Tcm4TlvDq8ikWAM=Rachel (EN, F)/elevenlabs/128;pNInz6obpgDQGcFmaJgB=Adam (EN, M)/elevenlabs/128;EXAVITQu4vr4xnSDxMaL=Bella (EN, F)/elevenlabs/128;ErXwobaYiN019PkySvjV=Antoni (EN, M)/elevenlabs/128
+V|elevenlabs|ElevenLabs|openAI|https://api.elevenlabs.io|false|Speech synthesis (TTS)|elevenlabs|waveform|black|nil|
 V|deepgram|Deepgram|openAI|https://api.deepgram.com|false|Recognition + synthesis|deepgram|mic.and.signal.meter|green|nil|nova-2=Nova-2 (ASR)/deepgram/16;nova-3=Nova-3 (ASR)/deepgram/16;aura-asteria-en=Aura Asteria (TTS, EN F)/deepgram/128;aura-luna-en=Aura Luna (TTS, EN F)/deepgram/128;aura-orion-en=Aura Orion (TTS, EN M)/deepgram/128
 V|azure-tts|Azure TTS|openAI|https://eastasia.tts.speech.microsoft.com|false|Speech synthesis (TTS)|tts.speech.microsoft.com|cloud|blue|Enter the Azure Speech Services subscription key. Set the base URL to your region, e.g. https://eastasia.tts.speech.microsoft.com|zh-CN-XiaoxiaoNeural=Xiaoxiao (ZH, F)/azure-tts/128;zh-CN-YunxiNeural=Yunxi (ZH, M)/azure-tts/128;zh-CN-YunyangNeural=Yunyang (ZH, M)/azure-tts/128;zh-CN-XiaoyiNeural=Xiaoyi (ZH, F)/azure-tts/128;zh-CN-XiaochenNeural=Xiaochen (ZH, F)/azure-tts/128;zh-CN-XiaohanNeural=Xiaohan (ZH, F)/azure-tts/128;zh-CN-XiaomengNeural=Xiaomeng (ZH, F)/azure-tts/128;zh-CN-XiaomoNeural=Xiaomo (ZH, F)/azure-tts/128;zh-CN-XiaoruiNeural=Xiaorui (ZH, F)/azure-tts/128;zh-CN-XiaoshuangNeural=Xiaoshuang (ZH, F, Child)/azure-tts/128;zh-CN-XiaoyouNeural=Xiaoyou (ZH, F, Child)/azure-tts/128;zh-CN-XiaozhenNeural=Xiaozhen (ZH, F)/azure-tts/128;zh-CN-YunfengNeural=Yunfeng (ZH, M)/azure-tts/128;zh-CN-YunhaoNeural=Yunhao (ZH, M)/azure-tts/128;zh-CN-YunjianNeural=Yunjian (ZH, M)/azure-tts/128;zh-CN-YunxiaNeural=Yunxia (ZH, M)/azure-tts/128;zh-CN-YunyeNeural=Yunye (ZH, M)/azure-tts/128;zh-CN-YunzeNeural=Yunze (ZH, M)/azure-tts/128;zh-HK-HiuMaanNeural=HiuMaan (HK, F)/azure-tts/128;zh-HK-WanLungNeural=WanLung (HK, M)/azure-tts/128;zh-HK-HiuGaaiNeural=HiuGaai (HK, F)/azure-tts/128;zh-TW-HsiaoChenNeural=HsiaoChen (TW, F)/azure-tts/128;zh-TW-YunJheNeural=YunJhe (TW, M)/azure-tts/128;zh-TW-HsiaoYuNeural=HsiaoYu (TW, F)/azure-tts/128;en-US-JennyNeural=Jenny (EN, F)/azure-tts/128;en-US-GuyNeural=Guy (EN, M)/azure-tts/128;en-US-AriaNeural=Aria (EN, F)/azure-tts/128;en-US-DavisNeural=Davis (EN, M)/azure-tts/128;en-US-AvaNeural=Ava (EN, F)/azure-tts/128;en-US-AndrewNeural=Andrew (EN, M)/azure-tts/128;en-US-EmmaNeural=Emma (EN, F)/azure-tts/128;en-US-BrianNeural=Brian (EN, M)/azure-tts/128;ja-JP-NanamiNeural=Nanami (JA, F)/azure-tts/128;ja-JP-KeitaNeural=Keita (JA, M)/azure-tts/128;ja-JP-AoiNeural=Aoi (JA, F)/azure-tts/128;ja-JP-DaichiNeural=Daichi (JA, M)/azure-tts/128;ja-JP-ShioriNeural=Shiori (JA, F)/azure-tts/128;ko-KR-SunHiNeural=SunHi (KO, F)/azure-tts/128;ko-KR-InJoonNeural=InJoon (KO, M)/azure-tts/128
 V|minimax|MiniMax|anthropic|https://api.minimax.io|false|Speech synthesis (TTS)|minimax|waveform|pink|nil|speech-2.8-hd=MiniMax Speech 2.8 HD/minimax/128;speech-2.8-turbo=MiniMax Speech 2.8 Turbo/minimax/128
@@ -317,7 +317,7 @@ let expectedLines = expectedVoice.split(separator: "\n").map(String.init)
 check("9 voice templates: the 8 in the same order, then [FEAT-261105-02] Fish Audio", gotVoice.map { $0.split(separator: "|")[1] } == ["elevenlabs", "deepgram", "azure-tts", "minimax", "alibaba", "doubao", "xunfei", "mimo", "fishaudio"])
 for (i, exp) in expectedLines.enumerated() where i < gotVoice.count {
     let id = exp.split(separator: "|")[1]
-    check("snapshot.voice.\(id): every field as before", gotVoice[i] == exp, "\n      got \(gotVoice[i].prefix(300))\n      exp \(exp.prefix(300))")
+    check("snapshot.voice.\(id): every field matches", gotVoice[i] == exp, "\n      got \(gotVoice[i].prefix(300))\n      exp \(exp.prefix(300))")
 }
 check("snapshot covers every voice template", expectedLines.count == gotVoice.count)
 

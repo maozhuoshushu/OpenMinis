@@ -198,12 +198,12 @@ let snapshots: [(String, String, String)] = [
     ("snapshot.alibaba.workspace",
      built(alw, VoiceOutputRequest(input: "你好", model: "cosyvoice-v2", voice: "cosyvoice-v2")),
      #"POST https://ws1.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/audio/speech | Authorization=Bearer sk-al;Content-Type=application/json | {"input":"你好","model":"cosyvoice-v2","response_format":"mp3","voice":"cosyvoice-v2"}"#),
-    ("snapshot.elevenlabs.rachel",
-     await sent(el, VoiceOutputRequest(input: "Hello", model: "21m00Tcm4TlvDq8ikWAM", voice: "21m00Tcm4TlvDq8ikWAM"), [("elevenlabs", 200, mp3)]).0.first ?? "-",
-     #"POST https://api.elevenlabs.io/v1/text-to-speech/21m00Tcm4TlvDq8ikWAM | Accept=audio/mpeg;Content-Length=111;Content-Type=application/json;xi-api-key=xi-k | {"model_id":"eleven_multilingual_v2","text":"Hello","voice_settings":{"similarity_boost":0.75,"stability":0.5}}"#),
+    ("snapshot.elevenlabs.modelWins",
+     await sent(el, VoiceOutputRequest(input: "Hello", model: " primary ", voice: "secondary"), [("elevenlabs", 200, mp3)]).0.first ?? "-",
+     #"POST https://api.elevenlabs.io/v1/text-to-speech/primary | Accept=audio/mpeg;Content-Length=111;Content-Type=application/json;xi-api-key=xi-k | {"model_id":"eleven_multilingual_v2","text":"Hello","voice_settings":{"similarity_boost":0.75,"stability":0.5}}"#),
     ("snapshot.elevenlabs.v1base",
-     await sent(elv1, VoiceOutputRequest(input: "Hello", model: nil, voice: nil), [("elevenlabs", 200, mp3)]).0.first ?? "-",
-     #"POST https://api.elevenlabs.io/v1/text-to-speech/21m00Tcm4TlvDq8ikWAM | Accept=audio/mpeg;Content-Length=111;Content-Type=application/json;xi-api-key=xi-k | {"model_id":"eleven_multilingual_v2","text":"Hello","voice_settings":{"similarity_boost":0.75,"stability":0.5}}"#),
+     await sent(elv1, VoiceOutputRequest(input: "Hello", model: "   ", voice: " alternate "), [("elevenlabs", 200, mp3)]).0.first ?? "-",
+     #"POST https://api.elevenlabs.io/v1/text-to-speech/alternate | Accept=audio/mpeg;Content-Length=111;Content-Type=application/json;xi-api-key=xi-k | {"model_id":"eleven_multilingual_v2","text":"Hello","voice_settings":{"similarity_boost":0.75,"stability":0.5}}"#),
 ]
 for (name, got, want) in snapshots { CHECK(name, got == want, "got  \(got)\n     want \(want)") }
 
@@ -242,6 +242,11 @@ CHECK("snapshot.minimax: hex data.audio still decodes (01_t2a_http_en.txt)", mmO
 // MARK: [2] ElevenLabs (voice_pack/elevenlabs/01_tts_convert.txt, 08_errors.txt)
 
 print("[2] ElevenLabs")
+for input in [VoiceOutputRequest(input: "Hello"),
+              VoiceOutputRequest(input: "Hello", model: "  ", voice: "\t")] {
+    let missing = await sent(el, input, [("elevenlabs", 200, mp3)])
+    CHECK("no implicit voice or network request", missing.0.isEmpty && missing.1.contains("voice_id"))
+}
 let elCustom = await sent(el, VoiceOutputRequest(input: "Hello", model: "JBFqnCBsd6RMkjVDRZzb", voice: "JBFqnCBsd6RMkjVDRZzb"), [("elevenlabs", 200, mp3)])
 CHECK("a pasted voice_id goes in the path, xi-api-key, text + model_id",
       elCustom.0.first == #"POST https://api.elevenlabs.io/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb | Accept=audio/mpeg;Content-Length=111;Content-Type=application/json;xi-api-key=xi-k | {"model_id":"eleven_multilingual_v2","text":"Hello","voice_settings":{"similarity_boost":0.75,"stability":0.5}}"#,

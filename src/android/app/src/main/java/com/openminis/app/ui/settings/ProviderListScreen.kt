@@ -547,6 +547,7 @@ private fun ShadowVoiceRow(
                 if (shadow.outputModels.isNotEmpty()) {
                     add(stringResource(R.string.voice_services_tts_count, shadow.outputModels.size))
                 }
+                if (isEmpty()) add(stringResource(R.string.custom_voice_add))
             }
             if (parts.isNotEmpty()) {
                 Text(

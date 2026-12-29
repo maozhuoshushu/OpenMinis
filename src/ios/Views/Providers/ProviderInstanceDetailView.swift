@@ -443,7 +443,7 @@ struct ProviderInstanceDetailView: View {
             }
 
             // MARK: Voice Service (shadow)
-            if store.hasVoiceModels(for: instance.id) {
+            if store.canManageVoices(for: instance) {
                 Section {
                     NavigationLink {
                         ShadowVoiceProviderDetailView(instanceId: instance.id)

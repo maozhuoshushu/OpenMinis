@@ -157,15 +157,15 @@ class CustomVoiceIdTest {
     }
 
     @Test
-    fun `snapshot elevenlabs built-in request`() {
+    fun `snapshot elevenlabs explicit voice request`() {
         for (base in listOf("", "/v1")) {
             server.enqueue(MockResponse().setBody("mp3"))
             runBlocking {
                 ElevenLabsVoiceProvider("el", mockBase(base), "k")
-                    .synthesize(VoiceOutputRequest("hello", model = "21m00Tcm4TlvDq8ikWAM", voice = "21m00Tcm4TlvDq8ikWAM"))
+                    .synthesize(VoiceOutputRequest("hello", model = " primary ", voice = "secondary"))
             }
             assertEquals("""
-                POST /v1/text-to-speech/21m00Tcm4TlvDq8ikWAM
+                POST /v1/text-to-speech/primary
                 Accept=audio/mpeg;Connection=Keep-Alive;Content-Type=application/json; charset=utf-8;xi-api-key=k
                 {"model_id":"eleven_multilingual_v2","text":"hello","voice_settings":{"similarity_boost":0.75,"stability":0.5}}
             """.trimIndent(), VoiceSnapshots.of(server.takeRequest()))
@@ -369,6 +369,18 @@ class CustomVoiceIdTest {
     // ── 3. error codes -> messages ───────────────────────────────────────────
 
     @Test
+    fun `elevenlabs needs a nonblank voice before sending a request`() {
+        val provider = ElevenLabsVoiceProvider("el", mockBase(), "k")
+        server.enqueue(MockResponse().setBody("mp3"))
+        for (input in listOf(VoiceOutputRequest("hi"), VoiceOutputRequest("hi", model = " ", voice = "\t"))) {
+            assertTrue(serviceMessage { provider.synthesize(input) }.contains("voice_id"))
+            assertEquals(0, server.requestCount)
+        }
+        runBlocking { provider.synthesize(VoiceOutputRequest("hi", model = " ", voice = " alternate ")) }
+        assertEquals("/v1/text-to-speech/alternate", server.takeRequest().path)
+    }
+
+    @Test
     fun `elevenlabs error codes are named and a 403 is not a bad key`() {
         val cases = listOf(
             404 to "voice_not_found" to "ElevenLabs voice error 404 voice_not_found: The voice ID does not exist in this account. Copy the voice_id again from Voices on elevenlabs.io.",
@@ -390,7 +402,7 @@ class CustomVoiceIdTest {
         // A plain 401 is still "check the API key".
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"detail":{"code":"invalid_api_key"}}"""))
         try {
-            runBlocking { ElevenLabsVoiceProvider("el", mockBase(), "k").synthesize(VoiceOutputRequest("hi")) }
+            runBlocking { ElevenLabsVoiceProvider("el", mockBase(), "k").synthesize(VoiceOutputRequest("hi", model = "abc")) }
             fail()
         } catch (_: VoiceProviderException.Auth) {}
     }

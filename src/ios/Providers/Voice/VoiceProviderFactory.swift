@@ -261,8 +261,7 @@ enum CustomVoiceEntryPolicy {
     static func hint(for vendor: OpenAICompatibleVoiceVendor?) -> String? {
         switch vendor {
         case .elevenLabs:
-            return AppLocalized("Custom voice: paste the voice_id from Voices on elevenlabs.io and turn on Audio output.",
-                                comment: "Add Custom Model hint for ElevenLabs cloned voices")
+            return CustomVoiceProtocols.elevenLabsVoiceHint
         case .minimax:
             return AppLocalized("Custom voice: enter the voice_id you chose when cloning the voice and turn on Audio output.",
                                 comment: "Add Custom Model hint for MiniMax cloned voices")
@@ -299,7 +298,6 @@ enum CustomVoiceEntryPolicy {
     static func placeholder(for vendor: OpenAICompatibleVoiceVendor?) -> String? {
         switch vendor {
         case .fishAudio:  return "9a9cf47702da476aa4629e2506d4a857"
-        case .elevenLabs: return "21m00Tcm4TlvDq8ikWAM"
         case .minimax:    return "my_voice_01"
         case .doubao:     return "S_xxxxxxxx"
         case .alibaba:    return "cosyvoice-v3-plus-myvoice-xxxxxxxx"

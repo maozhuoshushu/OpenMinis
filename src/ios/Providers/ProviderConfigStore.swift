@@ -1108,16 +1108,17 @@ final class ProviderConfigStore: ObservableObject {
             // still cleans up any retired single-flag template seed while
             // sparing every API model regardless of its ASR/TTS/omni shape.
             let seedShapes: [ModelModality] = [.audioOutput, .audioInput]
-            let voiceExistingIds = Set(config.modelEntries
-                .filter { $0.providerInstanceId == instance.id }
-                .filter { seedShapes.contains($0.baseModel.modalityOverride ?? []) }
-                .map { $0.baseModel.id })
-            let toRemove = voiceExistingIds.subtracting(templateIds)
+            // Remove the seed itself. A custom or API entry can share its model ID.
+            let staleSeeds = Set(config.modelEntries.filter { e in
+                e.providerInstanceId == instance.id && !e.isCustom
+                    && seedShapes.contains(e.baseModel.modalityOverride ?? [])
+                    && !templateIds.contains(e.baseModel.id)
+            })
             let toAdd = templateIds.subtracting(existingIds)
-            if !toRemove.isEmpty {
-                config.modelEntries.removeAll { $0.providerInstanceId == instance.id && toRemove.contains($0.baseModel.id) }
+            if !staleSeeds.isEmpty {
+                config.modelEntries.removeAll { staleSeeds.contains($0) }
                 changed = true
-                logger.info("[VoiceTemplateMigrate] \(instance.label): removed stale voice entries: \(toRemove.sorted())")
+                logger.info("[VoiceTemplateMigrate] \(instance.label): removed stale voice entries: \(staleSeeds.map(\.baseModel.id).sorted())")
             }
             if !toAdd.isEmpty {
                 let newEntries = tpl.mockModels
@@ -2798,6 +2799,13 @@ final class ProviderConfigStore: ObservableObject {
         }
     }
 
+    /// An account-only voice catalog (ElevenLabs) needs an entry point for the first voice.
+    func canManageVoices(for instance: ProviderInstance) -> Bool {
+        hasVoiceModels(for: instance.id) ||
+            (VoiceProviderTemplate.template(forBaseURL: instance.effectiveCustomBaseURL)?.mockModels.isEmpty == true
+                && CustomVoiceEntryPolicy.offersCustomVoice(instance.customVoiceVendor))
+    }
+
     /// Per-instance UserDefaults flag: user hid this instance's shadow voice
     /// entry ("I only want the text models, not the Voice Services row"). Nil
     /// key = enabled (shadow shown) by default.
@@ -2836,7 +2844,7 @@ final class ProviderConfigStore: ObservableObject {
     }
 
     /// All shadow voice providers to show in Voice Services: one per enabled
-    /// instance that has audio models and isn't shadow-disabled, then FOLDED by
+    /// instance with manageable voices that isn't shadow-disabled, then FOLDED by
     /// normalized base URL so two instances on the same host show a single row
     /// (representative = enabled first, then most-recently-modified, then oldest
     /// createdAt, then id — deterministic across devices).
@@ -2844,7 +2852,7 @@ final class ProviderConfigStore: ObservableObject {
         // Candidate instances.
         let candidates = config.instances.filter { inst in
             inst.isEnabled
-            && hasVoiceModels(for: inst.id)
+            && canManageVoices(for: inst)
             && !isVoiceShadowDisabled(inst.id)
             // [T-voice-capability-probe] Was `make(for: inst) != nil`, which
             // built a whole provider — and read the Keychain — just to answer a
@@ -2871,8 +2879,9 @@ final class ProviderConfigStore: ObservableObject {
         }
         var result: [ShadowVoiceProvider] = []
         for (_, insts) in byKey {
-            // Representative selection — deterministic.
-            let rep = insts.sorted { a, b in
+            // An empty account must not displace an instance with usable voices.
+            let populated = insts.count == 1 ? insts : insts.filter { hasVoiceModels(for: $0.id) }
+            let rep = (populated.isEmpty ? insts : populated).sorted { a, b in
                 if a.isEnabled != b.isEnabled { return a.isEnabled }
                 let ma = mostRecentModified(a.id), mb = mostRecentModified(b.id)
                 if ma != mb { return ma > mb }

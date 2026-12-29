@@ -820,7 +820,6 @@ final class GeminiVoiceProvider: VoiceProvider {
 /// POST {base}/v1/text-to-speech/{voice_id} → audio/mpeg (MP3).
 final class ElevenLabsVoiceProvider: VoiceProvider {
 
-    private static let defaultVoiceId = "21m00Tcm4TlvDq8ikWAM" // Rachel
     private static let modelId = "eleven_multilingual_v2"
 
     override var supportsVoiceInput: Bool { false }
@@ -828,8 +827,11 @@ final class ElevenLabsVoiceProvider: VoiceProvider {
 
     override func synthesize(_ request: VoiceOutputRequest) async throws -> Data {
         // The selected model entry id is the ElevenLabs voice_id.
-        let voiceId = (request.model?.isEmpty == false) ? request.model!
-                    : ((request.voice?.isEmpty == false) ? request.voice! : Self.defaultVoiceId)
+        guard let voiceId = [request.model, request.voice]
+            .compactMap({ $0?.trimmingCharacters(in: .whitespacesAndNewlines) })
+            .first(where: { !$0.isEmpty }) else {
+            throw VoiceProviderError.service(CustomVoiceProtocols.elevenLabsVoiceHint)
+        }
         var base = effectiveBaseURL()
         if base.hasSuffix("/") { base.removeLast() }
         if !base.contains("/v1") { base += "/v1" }
@@ -1575,6 +1577,11 @@ enum CustomVoiceProtocols {
     }
 
     // MARK: ElevenLabs
+
+    static var elevenLabsVoiceHint: String {
+        AppLocalized("Custom voice: paste the voice_id from Voices on elevenlabs.io and turn on Audio output.",
+                     comment: "Add Custom Model hint for ElevenLabs cloned voices")
+    }
 
     /// A friendly message for the error codes a pasted voice_id runs into, or
     /// nil for any other error (which keeps its existing handling).

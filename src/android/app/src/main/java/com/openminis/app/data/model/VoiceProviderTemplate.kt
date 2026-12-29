@@ -76,13 +76,8 @@ data class VoiceProviderTemplate(
                 appendV1 = false,
                 capability = Capability.TTS,
                 baseURLMarkers = listOf("elevenlabs"),
-                mockModels = listOf(
-                    // The model `id` is the ElevenLabs voice_id.
-                    tts("21m00Tcm4TlvDq8ikWAM", "Rachel (EN, F)", "elevenlabs"),
-                    tts("pNInz6obpgDQGcFmaJgB", "Adam (EN, M)", "elevenlabs"),
-                    tts("EXAVITQu4vr4xnSDxMaL", "Bella (EN, F)", "elevenlabs"),
-                    tts("ErXwobaYiN019PkySvjV", "Antoni (EN, M)", "elevenlabs"),
-                ),
+                // Voice IDs depend on the account. Use Add Custom Voice.
+                mockModels = emptyList(),
             ),
             // [FEAT-261105-01] Fish Audio through its OpenAI-compatible layer
             // (voice_pack/fishaudio/25_compat_openai.txt). The base already
